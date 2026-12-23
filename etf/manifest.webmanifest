@@ -1,0 +1,16 @@
+{
+  "name": "中韩半导体 · 513310",
+  "short_name": "ETF 小窗",
+  "description": "四线分时对比与 513310 多轮模拟买卖点",
+  "id": "./",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f9",
+  "theme_color": "#f2f5f9",
+  "icons": [
+    {"src": "./app-192.png", "type": "image/png", "sizes": "192x192"},
+    {"src": "./app-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable"}
+  ]
+}
