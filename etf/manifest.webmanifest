@@ -1,7 +1,7 @@
 {
   "name": "中韩半导体 · 513310",
   "short_name": "ETF 小窗",
-  "description": "四线分时对比与 513310 多轮模拟买卖点",
+  "description": "四线分时、513310 多轮模拟收益和逐日买卖点回放",
   "id": "./",
   "lang": "zh-CN",
   "start_url": "./",
