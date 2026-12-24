@@ -1,6 +1,6 @@
 // 单独的缓存名与路径，不接管个人主页，不保存接口返回、金额、买入价或外部请求。
 const prefix='etf-corner-mobile-';
-const cacheName=prefix+'a2fb6b4ec9f452c0';
+const cacheName=prefix+'010497f12cbd6115';
 const root=self.registration.scope;
 const paths=['index.html','app-192.png','app-512.png','manifest.webmanifest'];
 const keys=paths.map(p=>new URL(p,root).href);
@@ -8,8 +8,8 @@ self.addEventListener('install',e=>{
     e.waitUntil((async()=>{
         // GitHub Pages 的普通入口可能仍命中上一版。下载时按构建号取文件，离线键保持不变。
         const opts={cache:'reload',credentials:'omit',redirect:'error'};
-        const results=await Promise.all(keys.map(url=>fetch(url+'?v=a2fb6b4ec9f452c0',opts)));
-        const valid=async r=>r.ok && (await r.clone().text()).includes('data-version="a2fb6b4ec9f452c0"');
+        const results=await Promise.all(keys.map(url=>fetch(url+'?v=010497f12cbd6115',opts)));
+        const valid=async r=>r.ok && (await r.clone().text()).includes('data-version="010497f12cbd6115"');
         if(!(await valid(results[0]))){
             results[0]=await fetch(keys[0],opts);
             if(!(await valid(results[0])))throw Error('Deployment pending');
