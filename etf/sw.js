@@ -1,14 +1,21 @@
 // 单独的缓存名与路径，不接管个人主页，不保存接口返回、金额、买入价或外部请求。
 const prefix='etf-corner-mobile-';
-const cacheName=prefix+'a1845dbbbfedf5f1';
+const cacheName=prefix+'9542302e3169d023';
 const root=self.registration.scope;
 const paths=['index.html','app-192.png','app-512.png','manifest.webmanifest'];
 const keys=paths.map(p=>new URL(p,root).href);
 self.addEventListener('install',e=>{
     e.waitUntil((async()=>{
+        // GitHub Pages 的普通入口可能仍命中上一版。下载时按构建号取文件，离线键保持不变。
+        const opts={cache:'reload',credentials:'omit',redirect:'error'};
+        const results=await Promise.all(keys.map(url=>fetch(url+'?v=9542302e3169d023',opts)));
+        const valid=async r=>r.ok && (await r.clone().text()).includes('data-version="9542302e3169d023"');
+        if(!(await valid(results[0]))){
+            results[0]=await fetch(keys[0],opts);
+            if(!(await valid(results[0])))throw Error('Deployment pending');
+        }
+        if(!results.every(r=>r.ok))throw Error('Deployment pending');
         const store=await caches.open(cacheName);
-        const results=await Promise.all(keys.map(url=>fetch(url,{cache:'reload',credentials:'omit',redirect:'error'})));
-        if(!results.every(r=>r.ok) || !(await results[0].clone().text()).includes('data-version="a1845dbbbfedf5f1"'))throw Error('Deployment pending');
         await Promise.all(results.map((r,i)=>store.put(keys[i],r)));
         await self.skipWaiting();
     })());

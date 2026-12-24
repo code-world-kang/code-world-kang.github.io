@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-version="a1845dbbbfedf5f1" lang="zh-CN" data-mode="direct">
+<html data-version="9542302e3169d023" lang="zh-CN" data-mode="direct">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob: 'self'; manifest-src 'self'; connect-src https://qt.gtimg.cn https://web.ifzq.gtimg.cn https://ifzq.gtimg.cn https://push2his.eastmoney.com https://push2.eastmoney.com https://push2ex.eastmoney.com">
@@ -113,6 +113,7 @@ footer {text-align:center;padding:4px 0;line-height:1.75}
 #trades details p {margin:7px 0}
 #training {margin-top:7px;color:var(--blue)}
 #phone-cache {color:#687891;font-size:11.5px}
+.update-ready {display:block;width:100%;margin:0 0 10px;padding:6px 8px;border-radius:9px;background:#e2edff;color:#174caa;font-size:12px;min-height:40px}
 #web-actions {display:flex;justify-content:center;align-items:center;gap:16px;margin:4px auto 0}
 #web-actions a,#web-actions button {font-size:12px;color:var(--blue);font-weight:560;text-decoration:none}
 #inspect {min-width:0;overflow-wrap:anywhere}
@@ -735,18 +736,41 @@ if (location.protocol==='https:' || location.hostname==='localhost' || location.
     if('serviceWorker' in navigator) {
         // 同一台手机可能仍由上个版本控制，只有本版入口确实写入缓存后才提示离线可用。
         const prefix='etf-corner-mobile-', version=prefix+document.documentElement.dataset.version;
-        const checkCache=async()=>{
+        // 新脚本接管后再显示更新入口。看盘或输入金额时不强制刷新，也不持久化页面输入。
+        const refreshers=Array.from(document.querySelectorAll('main > header'),header=>{
+            const button=document.createElement('button');
+            button.hidden=true;
+            button.type='button';
+            button.className='update-ready';
+            button.textContent='新版已就绪 · 点此刷新（本页输入会重置）';
+            button.onclick=()=>location.reload();
+            header.after(button);
+            return button;
+        });
+        const checkCache=async(changed=false)=>{
             const names=await caches.keys();
-            const match=names.includes(version)&&await caches.match(new URL('./index.html',location.href).href,{cacheName:version});
+            const url=new URL('./index.html',location.href).href;
+            const match=names.includes(version)&&await caches.match(url,{cacheName:version});
+            const other=names.find(k=>k.startsWith(prefix)&&k!==version);
+            if(match)refreshers.forEach(button=>button.hidden=true);
+            else if(changed && other && await caches.match(url,{cacheName:other}))
+                refreshers.forEach(button=>button.hidden=false);
             state.textContent=match?'小窗已缓存 · 历史可离线查看':names.some(k=>k.startsWith(prefix))?
                 '缓存版本有变化 · 请刷新查看最新内容':'建议收藏本页 · 更新行情需联网';
             return !!match;
         };
-        navigator.serviceWorker.addEventListener('controllerchange',()=>checkCache().catch(()=>{}));
+        navigator.serviceWorker.addEventListener('controllerchange',()=>checkCache(true).catch(()=>{}));
         navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
             .then(()=>navigator.serviceWorker.ready)
             .then(async r=>{
                 if(r.scope!==new URL('./',location.href).href)return;
+                // 长期挂在后台的手机回到前台时再检查脚本，避免持续轮询。
+                let lastCheck=Date.now();
+                document.addEventListener('visibilitychange',()=>{
+                    if(document.hidden||!navigator.onLine||r.installing||Date.now()-lastCheck<900000)return;
+                    lastCheck=Date.now();
+                    r.update().catch(()=>{});
+                });
                 if(!(await checkCache()) && !r.installing && navigator.onLine)await r.update();
             })
             .catch(()=>{state.textContent='建议收藏本页 · 更新行情需联网'});
